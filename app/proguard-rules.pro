@@ -1,0 +1,2 @@
+-keep class com.proaudio.rackultra.dsp.NativeDspBridge { *; }
+-keep class rikka.shizuku.** { *; }
