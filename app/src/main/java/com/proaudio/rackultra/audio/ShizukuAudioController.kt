@@ -58,7 +58,7 @@ class ShizukuAudioController(private val context: Context) {
      * Silencia la salida directa de apps externas usando privilegios de Shizuku
      * cuando está en Modo Shizuku Exclusivo, dejando solo la salida del AudioTrack DSP.
      */
-    fun applyExclusiveMuteForExternalApps(enableMute: Boolean) {
+    fun applyExclusiveMuteForExternalApp(enableMute: Boolean) {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (enableMute) {
             if (savedMusicVolume == null) {
