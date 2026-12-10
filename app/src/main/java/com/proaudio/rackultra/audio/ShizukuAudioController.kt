@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import rikka.shizuku.Shizuku
+import rikka.shizuku.ShizukuRemoteProcess
 
 /**
  * Integración real con Shizuku (rikka.shizuku) para elevar privilegios sin root
@@ -35,10 +36,29 @@ class ShizukuAudioController(private val context: Context) {
     }
 
     /**
+     * Crea un proceso remoto mediante Shizuku usando reflexión para evitar
+     * el bloqueo de visibilidad privada en versiones recientes de la API.
+     */
+    private fun createShizukuProcess(
+        cmd: Array<String>,
+        env: Array<String>? = null,
+        dir: String? = null
+    ): ShizukuRemoteProcess {
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        return method.invoke(null, cmd, env, dir) as ShizukuRemoteProcess
+    }
+
+    /**
      * Silencia la salida directa de apps externas usando privilegios de Shizuku
      * cuando está en Modo Shizuku Exclusivo, dejando solo la salida del AudioTrack DSP.
      */
-    fun applyExclusiveMuteForExternalApp(enableMute: Boolean) {
+    fun applyExclusiveMuteForExternalApps(enableMute: Boolean) {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (enableMute) {
             if (savedMusicVolume == null) {
@@ -47,7 +67,7 @@ class ShizukuAudioController(private val context: Context) {
             if (hasShizukuPermission()) {
                 runCatching {
                     // Mute external media playback via shell cmd media_session/audio if permitted
-                    val process = Shizuku.newProcess(
+                    val process = createShizukuProcess(
                         arrayOf("sh", "-c", "cmd audio set-force-use MEDIA 0"),
                         null,
                         null
